@@ -1,1 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>Scalp Signal</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101820;color:#fff;font-family:Arial,sans-serif;padding:18px;max-width:500px;margin:auto}
+h1{color:#39dba0;margin-bottom:5px}
+small{color:#a3b5c5}
+.card{background:#1b2836;border-radius:15px;padding:20px;margin:15px 0}
+label{display:block;margin-top:15px;color:#a3b5c5}
+select,input,button{width:100%;padding:13px;margin:7px 0;border-radius:8px;font-size:16px}
+select,input{background:#101820;color:white;border:1px solid #405060}
+button{background:#39dba0;color:#101820;border:0;font-weight:bold}
+.red{background:#ef5350;color:white}
+.gray{background:#344454;color:white}
+#balance{font-size:34px;color:#39dba0}
+#signal{text-align:center;font-size:26px;color:#ffca55}
+#history{font-size:14px;line-height:1.8}
+</style>
+</head>
+<body>
+<h1>SCALP SIGNAL</h1>
+<small>BINOMO | DEMO | 5 MINUTOS</small>
+
+<div class="card">
+<small>CAPITAL SIMULADO</small>
+<div id="balance">USD 50.00</div>
+<p id="stats"></p>
+</div>
+
+<div class="card">
+<label>Activo</label>
+<select id="asset">
+<option>Bitcoin</option>
+<option>Ethereum</option>
+<option>Oro</option>
+</select>
+
+<label>Mercado</label>
+<select id="market">
+<option>Normal</option>
+<option>OTC</option>
+</select>
+
+<p id="signal">ESPERAR</p>
+<p>Sin cotizaciones conectadas.</p>
+<button onclick="testAlert()">Probar alerta</button>
+<p id="notice"></p>
+</div>
+
+<div class="card">
+<h3>Simulador de operaciones</h3>
+<label>Direccion</label>
+<select id="direction">
+<option>SUBE</option>
+<option>BAJA</option>
+</select>
+<label>Importe USD</label>
+<input id="amount" type="number" value="1" min="0.01" step="0.01">
+<label>Rendimiento %</label>
+<input id="payout" type="number" value="85" min="1" max="100">
+<button onclick="record(true)">Registrar acierto</button>
+<button class="red" onclick="record(false)">Registrar perdida</button>
+</div>
+
+<div class="card">
+<h3>Historial</h3>
+<div id="history"></div>
+<button class="gray" onclick="reset()">Reiniciar simulacion</button>
+</div>
+
+<script>
+const el=id=>document.getElementById(id);
+let trades=[];
+try{
+trades=JSON.parse(localStorage.getItem("trades")||"[]");
+}catch(e){}
+
+function balance(){
+return 50+trades.reduce((s,t)=>s+t.result,0);
+}
+
+function render(){
+el("balance").textContent="USD "+balance().toFixed(2);
+let wins=trades.filter(t=>t.result>0).length;
+let rate=trades.length?100*wins/trades.length:0;
+el("stats").textContent=trades.length+" operaciones | "+rate.toFixed(1)+"% aciertos";
+el("history").replaceChildren();
+trades.forEach(t=>{
+let p=document.createElement("p");
+p.textContent=t.asset+" | "+t.market+" | "+t.direction+" | "+t.result.toFixed(2)+" USD";
+p.style.color=t.result>0?"#39dba0":"#ef5350";
+el("history").appendChild(p);
+});
+localStorage.setItem("trades",JSON.stringify(trades));
+}
+
+function record(win){
+let amount=Number(el("amount").value);
+let payout=Number(el("payout").value);
+let day=new Date().toLocaleDateString();
+let losses=trades.filter(t=>t.day===day&&t.result<0)
+.reduce((s,t)=>s-t.result,0);
+if(!(amount>0&&amount<=balance()&&payout>0&&payout<=100)){
+alert("Importe o rendimiento invalido");
+return;
+}
+if(losses+amount>2){
+alert("Limite diario de riesgo: USD 2");
+return;
+}
+trades.unshift({
+asset:el("asset").value,
+market:el("market").value,
+direction:el("direction").value,
+day:day,
+result:win?amount*payout/100:-amount
+});
+render();
+}
+
+function testAlert(){
+el("notice").textContent="Alerta de prueba. No es una señal real.";
+if(navigator.vibrate)navigator.vibrate(300);
+try{
+let audio=new AudioContext();
+let tone=audio.createOscillator();
+tone.connect(audio.destination);
+tone.start();
+tone.stop(audio.currentTime+0.2);
+}catch(e){}
+}
+
+function reset(){
+if(confirm("¿Reiniciar simulacion?")){
+trades=[];
+render();
+}
+}
+render();
+</script>
+</body>
+</html>
 
